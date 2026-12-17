@@ -16,12 +16,14 @@ namespace Chastota885
 
         private readonly List<GameObject> createdButtons = new();
 
+        /// <summary>Подключает обработчик приёма сигнала.</summary>
         private void OnEnable()
         {
             if (GameManager.Instance != null)
                 GameManager.Instance.SignalFound += ShowResponses;
         }
 
+        /// <summary>Скрывает шаблон кнопки и панель при запуске.</summary>
         private void Start()
         {
             if (responsesPanel != null)
@@ -31,6 +33,8 @@ namespace Chastota885
                 responseButtonTemplate.gameObject.SetActive(false);
         }
 
+        /// <summary>Создаёт кнопки вариантов ответа на принятую передачу.</summary>
+        /// <param name="signal">Принятая передача.</param>
         private void ShowResponses(SignalData signal)
         {
             ClearButtons();
@@ -77,6 +81,7 @@ namespace Chastota885
             }
         }
 
+        /// <summary>Удаляет кнопки предыдущей передачи.</summary>
         private void ClearButtons()
         {
             foreach (GameObject button in createdButtons)
@@ -88,6 +93,7 @@ namespace Chastota885
             createdButtons.Clear();
         }
 
+        /// <summary>Снимает подписку при отключении панели.</summary>
         private void OnDisable()
         {
             if (GameManager.Instance != null)
@@ -95,4 +101,3 @@ namespace Chastota885
         }
     }
 }
-        

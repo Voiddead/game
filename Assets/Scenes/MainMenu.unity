@@ -662,6 +662,7 @@ GameObject:
   - component: {fileID: 396024755}
   - component: {fileID: 396024754}
   - component: {fileID: 396024753}
+  - component: {fileID: 396024756}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -669,6 +670,19 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &396024756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 396024752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b0f8c734f3db304da4d3d083841f498, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Chastota885.RadioGameUI
+  menuBackground: {fileID: 2800000, guid: 1f14bb5351dde62408ea7ab1e0d39896, type: 3}
 --- !u!81 &396024753
 AudioListener:
   m_ObjectHideFlags: 0
@@ -1231,7 +1245,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1203395625
 MonoBehaviour:
   m_ObjectHideFlags: 0

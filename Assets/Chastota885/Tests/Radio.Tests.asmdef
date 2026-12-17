@@ -1,0 +1,6 @@
+{
+    "name": "Radio.Tests",
+    "references": ["Radio.Core"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -5,17 +5,12 @@ using UnityEngine.InputSystem;
 
 namespace Chastota885
 {
+    /// <summary>Преобразует прокрутку колеса над регулятором в шаг настройки.</summary>
     public sealed class RadioKnobController :
-        MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IScrollHandler
+        MonoBehaviour, IScrollHandler
     {
-        public void OnPointerEnter(PointerEventData eventData)
-        {
-        }
-
-        public void OnPointerExit(PointerEventData eventData)
-        {
-        }
-
+        /// <summary>Изменяет шаг регулировки при удержании Shift.</summary>
+        /// <param name="eventData">Данные события указателя.</param>
         public void OnScroll(PointerEventData eventData)
         {
             if (GameManager.Instance == null)

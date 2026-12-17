@@ -10,6 +10,8 @@ namespace Chastota885
     public sealed class RadioSearchButton :
         MonoBehaviour, IPointerClickHandler
     {
+        /// <summary>Запускает поиск на текущей частоте.</summary>
+        /// <param name="eventData">Данные события указателя.</param>
         public void OnPointerClick(PointerEventData eventData)
         {
             if (GameManager.Instance == null)

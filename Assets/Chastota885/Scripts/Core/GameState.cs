@@ -4,11 +4,14 @@ using UnityEngine;
 
 namespace Chastota885
 {
+    /// <summary>Хранит параметры, историю решений и состояние текущего дня.</summary>
     public sealed class GameState
     {
+        public const int LastDay = 10;
         public const int MinValue = 0;
         public const int MaxValue = 100;
 
+        public float SavedFrequency { get; set; } = 88.5f;
         public int CurrentDay { get; private set; }
         public int Connection { get; private set; }
         public int Paranoia { get; private set; }
@@ -22,11 +25,13 @@ namespace Chastota885
 
         public event Action Changed;
 
+        /// <summary>Хранит параметры, историю решений и состояние текущего дня.</summary>
         public GameState()
         {
             Reset();
         }
 
+        /// <summary>Возвращает показатели первого дня и очищает историю.</summary>
         public void Reset()
         {
             CurrentDay = 1;
@@ -41,6 +46,8 @@ namespace Chastota885
             NotifyChanged();
         }
 
+        /// <summary>Читает значение указанного параметра.</summary>
+        /// <param name="parameter">Изменяемый или проверяемый показатель.</param>
         public int GetValue(GameParameter parameter)
         {
             switch (parameter)
@@ -52,12 +59,18 @@ namespace Chastota885
             }
         }
 
+        /// <summary>Изменяет показатель в пределах от нуля до ста.</summary>
+        /// <param name="parameter">Изменяемый или проверяемый показатель.</param>
+        /// <param name="amount">Величина изменения.</param>
         public void ApplyEffect(GameParameter parameter, int amount)
         {
             int value = Mathf.Clamp(GetValue(parameter) + amount, MinValue, MaxValue);
             SetValue(parameter, value);
         }
 
+        /// <summary>Ограничивает новое значение и уведомляет подписчиков.</summary>
+        /// <param name="parameter">Изменяемый или проверяемый показатель.</param>
+        /// <param name="value">Новое значение.</param>
         public void SetValue(GameParameter parameter, int value)
         {
             value = Mathf.Clamp(value, MinValue, MaxValue);
@@ -71,32 +84,59 @@ namespace Chastota885
             NotifyChanged();
         }
 
+        /// <summary>Проверяет наличие сюжетного признака.</summary>
+        /// <param name="flag">Название сюжетного признака.</param>
         public bool HasFlag(string flag)
         {
             return !string.IsNullOrWhiteSpace(flag) && activeFlags.Contains(flag);
         }
 
+        /// <summary>Регистрирует последствие принятого решения.</summary>
+        /// <param name="flag">Название сюжетного признака.</param>
         public void AddFlag(string flag)
         {
             if (!string.IsNullOrWhiteSpace(flag) && activeFlags.Add(flag)) NotifyChanged();
         }
 
+        /// <summary>Снимает сюжетный признак, если он установлен.</summary>
+        /// <param name="flag">Название сюжетного признака.</param>
         public void RemoveFlag(string flag)
         {
             if (!string.IsNullOrWhiteSpace(flag) && activeFlags.Remove(flag)) NotifyChanged();
         }
 
+        /// <summary>Проверяет, был ли уже отправлен ответ на передачу.</summary>
+        /// <param name="signalId">Идентификатор передачи.</param>
         public bool IsSignalCompleted(string signalId)
         {
             return !string.IsNullOrWhiteSpace(signalId) && completedSignals.Contains(signalId);
         }
 
+        /// <summary>Запоминает выбранную передачу до принятия решения.</summary>
+        /// <param name="signalId">Идентификатор передачи.</param>
         public void SetCurrentSignal(string signalId)
         {
             CurrentSignalId = signalId;
             NotifyChanged();
         }
 
+        /// <summary>Применяет эффекты ответа один раз после проверки стоимости.</summary>
+        /// <param name="signal">Текущий сигнал.</param>
+        /// <param name="response">Реплика из списка сигнала.</param>
+        public void AcceptResponse(SignalData signal, ResponseData response)
+        {
+            if (HasAnsweredToday || CurrentSignalId != signal.id || !signal.responses.Contains(response)
+                || Battery < response.batteryCost || response.batteryCost < 0)
+                throw new InvalidOperationException("Недоступный ответ.");
+            ApplyEffect(GameParameter.Battery, -response.batteryCost);
+            foreach (var effect in response.effects) ApplyEffect(effect.parameter, effect.amount);
+            foreach (var flag in response.flagsToAdd) AddFlag(flag);
+            foreach (var flag in response.flagsToRemove) RemoveFlag(flag);
+            CompleteSignal(signal.id);
+        }
+
+        /// <summary>Фиксирует ответ и закрывает передачу.</summary>
+        /// <param name="signalId">Идентификатор передачи.</param>
         public void CompleteSignal(string signalId)
         {
             if (!string.IsNullOrWhiteSpace(signalId)) completedSignals.Add(signalId);
@@ -105,6 +145,7 @@ namespace Chastota885
             NotifyChanged();
         }
 
+        /// <summary>Разрешает приём нового сообщения на следующий день.</summary>
         public void AdvanceDay()
         {
             CurrentDay++;
@@ -113,6 +154,8 @@ namespace Chastota885
             NotifyChanged();
         }
 
+        /// <summary>Фиксирует достигнутую концовку.</summary>
+        /// <param name="endingId">Идентификатор финала.</param>
         public void SetEnding(string endingId)
         {
             FinalEndingId = endingId;
@@ -120,11 +163,13 @@ namespace Chastota885
             NotifyChanged();
         }
 
+        /// <summary>Копирует числа и историю в сериализуемый снимок.</summary>
         public SaveData ToSaveData()
         {
             SaveData data = new SaveData
             {
                 currentDay = CurrentDay,
+                frequency = SavedFrequency,
                 connection = Connection,
                 paranoia = Paranoia,
                 battery = Battery,
@@ -137,9 +182,12 @@ namespace Chastota885
             return data;
         }
 
+        /// <summary>Восстанавливает показатели и множества из сохранения.</summary>
+        /// <param name="data">Снимок прогресса.</param>
         public void LoadFrom(SaveData data)
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
+            SavedFrequency = data.frequency >= 87.5f && data.frequency <= 108f ? data.frequency : 88.5f;
             CurrentDay = Mathf.Max(1, data.currentDay);
             Connection = Mathf.Clamp(data.connection, MinValue, MaxValue);
             Paranoia = Mathf.Clamp(data.paranoia, MinValue, MaxValue);
@@ -158,6 +206,7 @@ namespace Chastota885
             NotifyChanged();
         }
 
+        /// <summary>Оповещает подписчиков об изменении прогресса.</summary>
         private void NotifyChanged() { Changed?.Invoke(); }
     }
 }

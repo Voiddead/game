@@ -2,17 +2,23 @@ using System.Collections.Generic;
 
 namespace Chastota885
 {
+    /// <summary>Отбирает передачи с учётом времени, истории и настройки радио.</summary>
     public sealed class SignalManager
     {
         private readonly IDataProvider dataProvider;
         private readonly GameState state;
 
+        /// <summary>Отбирает передачи с учётом времени, истории и настройки радио.</summary>
+        /// <param name="dataProvider">Источник сюжета.</param>
+        /// <param name="state">Текущее состояние игрока.</param>
         public SignalManager(IDataProvider dataProvider, GameState state)
         {
             this.dataProvider = dataProvider;
             this.state = state;
         }
 
+        /// <summary>Ищет первое доступное сообщение в пределах допуска.</summary>
+        /// <param name="tunedFrequency">Настройка приёмника в мегагерцах.</param>
         public SignalData FindSignal(float tunedFrequency)
         {
             if (state.HasAnsweredToday || !string.IsNullOrEmpty(state.FinalEndingId))
@@ -28,6 +34,7 @@ namespace Chastota885
             return null;
         }
 
+        /// <summary>Собирает доступные и ещё не завершённые передачи.</summary>
         public IReadOnlyList<SignalData> GetAvailableSignals()
         {
             List<SignalData> result = new List<SignalData>();

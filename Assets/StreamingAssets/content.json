@@ -2,11 +2,11 @@
   "signals": [
     {
       "id": "signal_station_01",
-      "title": "Первый контакт",
-      "body": "Сквозь треск пробивается испуганный голос: «Алло... Кто-нибудь меня слышит? Мы заперты на старой станции. Здесь темно. Пожалуйста, ответьте».",
+      "title": "Дежурная по станции",
+      "body": "«Если вы ещё в посёлке, слушайте внимательно. Машины пойдут от старой водонапорной башни. Запишите место. Время сообщим позже».",
       "frequency": 88.5,
       "tolerance": 0.04,
-      "audioResourcePath": "",
+      "audioResourcePath": "Radio/signal_station_01",
       "availability": {
         "minimumDay": 1,
         "maximumDay": 1,
@@ -17,218 +17,753 @@
       "responses": [
         {
           "id": "station_help",
-          "text": "«Я вас слышу. Постарайтесь сохранять спокойствие. Я попробую помочь».",
+          "text": "Отметить башню на карте",
           "batteryCost": 5,
           "effects": [
             {
-              "parameter": 0,
-              "amount": 10
-            },
-            {
               "parameter": 1,
               "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
             }
           ],
           "flagsToAdd": [
-            "helped_station"
+            "tower"
           ],
           "flagsToRemove": [],
-          "nextSignalId": "",
-          "advanceDay": true
+          "advanceDay": true,
+          "nextSignalId": ""
         },
         {
-          "id": "station_ignore",
-          "text": "Отключить передачу и ничего не отвечать.",
-          "batteryCost": 2,
+          "id": "repeat",
+          "text": "Вызвать станцию на полной мощности",
+          "batteryCost": 20,
           "effects": [
             {
               "parameter": 1,
-              "amount": 10
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
             }
           ],
           "flagsToAdd": [
-            "ignored_station"
+            "tower"
           ],
           "flagsToRemove": [],
-          "nextSignalId": "",
-          "advanceDay": true
+          "advanceDay": true,
+          "nextSignalId": ""
         }
       ]
     },
     {
-      "id": "signal_child_02",
-      "title": "Тихий голос",
-      "body": "На знакомой частоте появляется слабый детский голос: «Вы ведь обещали, что вернётесь?.. Я всё ещё жду».",
+      "id": "knocks",
+      "title": "Три удара",
+      "body": "В белом шуме слышны три удара. Вы убираете руку с ручки настройки. Из стены за приёмником доносятся ещё три.",
       "frequency": 91.2,
       "tolerance": 0.04,
-      "audioResourcePath": "",
+      "audioResourcePath": "Radio/knocks",
       "availability": {
         "minimumDay": 2,
-        "maximumDay": 99,
-        "requiredFlags": [
-          "helped_station"
-        ],
+        "maximumDay": 2,
+        "requiredFlags": [],
         "forbiddenFlags": [],
         "parameterConditions": []
       },
       "responses": [
         {
-          "id": "child_reassure",
-          "text": "«Я помню о тебе. Держись, я постараюсь найти помощь».",
-          "batteryCost": 7,
+          "id": "wall",
+          "text": "Прижать динамик к стене",
+          "batteryCost": 10,
           "effects": [
             {
-              "parameter": 0,
-              "amount": 8
+              "parameter": 1,
+              "amount": 20
             },
             {
-              "parameter": 1,
-              "amount": -3
+              "parameter": 0,
+              "amount": -5
             }
           ],
-          "flagsToAdd": [
-            "promised_return"
-          ],
+          "flagsToAdd": [],
           "flagsToRemove": [],
-          "nextSignalId": "",
-          "advanceDay": true
+          "advanceDay": true,
+          "nextSignalId": ""
         },
         {
-          "id": "child_doubt",
-          "text": "«Я не уверен, что смогу тебе помочь».",
-          "batteryCost": 3,
+          "id": "filter",
+          "text": "Включить фильтр помех",
+          "batteryCost": 20,
           "effects": [
             {
               "parameter": 1,
-              "amount": 8
+              "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
             }
           ],
-          "flagsToAdd": [
-            "lost_hope"
-          ],
+          "flagsToAdd": [],
           "flagsToRemove": [],
-          "nextSignalId": "",
-          "advanceDay": true
+          "advanceDay": true,
+          "nextSignalId": ""
         }
       ]
     },
     {
-      "id": "signal_static_03",
-      "title": "Чужая частота",
-      "body": "Вместо голоса слышен ровный металлический стук. Через несколько секунд помехи складываются в слова: «НЕ ИЩИ ИСТОЧНИК».",
-      "frequency": 104.7,
-      "tolerance": 0.03,
-      "audioResourcePath": "",
+      "id": "nurse",
+      "title": "Медпункт",
+      "body": "«Это Лида из медпункта. Мы ушли к водонапорной башне. Если кто-то просит назвать адрес, молчите. Мы по домам не ходим».",
+      "frequency": 96.3,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/nurse",
       "availability": {
         "minimumDay": 2,
-        "maximumDay": 99,
+        "maximumDay": 2,
         "requiredFlags": [],
         "forbiddenFlags": [],
-        "parameterConditions": [
-          {
-            "parameter": 1,
-            "operation": 2,
-            "value": 55
-          }
-        ]
+        "parameterConditions": []
       },
       "responses": [
         {
-          "id": "static_investigate",
-          "text": "Попытаться определить источник сигнала.",
+          "id": "map",
+          "text": "Записать место сбора",
+          "batteryCost": 5,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "tower"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "relay",
+          "text": "Передать предупреждение соседям",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": -10
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "tower"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "cry",
+      "title": "Второе дыхание",
+      "body": "За протяжным криком слышен ваш собственный вдох. Вы задерживаете дыхание. Тот, в динамике, продолжает дышать.",
+      "frequency": 100.1,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/cry",
+      "availability": {
+        "minimumDay": 3,
+        "maximumDay": 3,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "breathe",
+          "text": "Попробовать дышать с ним в такт",
+          "batteryCost": 10,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 25
+            },
+            {
+              "parameter": 0,
+              "amount": -5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "cut",
+          "text": "Заглушить крик помехами",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "visitor",
+      "title": "Проверка адресов",
+      "body": "«Я на вашей улице. Мне нужно знать, кто остался. Назовите номер дома, и я зайду. Только не включайте свет». За окном гаснет последний фонарь.",
+      "frequency": 93.7,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/visitor",
+      "availability": {
+        "minimumDay": 4,
+        "maximumDay": 4,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "address",
+          "text": "Ответить и назвать адрес",
+          "batteryCost": 5,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "killer"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "mute",
+          "text": "Отключить микрофон и слушать",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 5
+            },
+            {
+              "parameter": 0,
+              "amount": -5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "clock",
+      "title": "Сводка с переправы",
+      "body": "«Последняя машина уйдёт на рассвете десятого дня. На мост не выходите, подходите вдоль путей. Повторяю, на рассвете десятого дня».",
+      "frequency": 88.5,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/clock",
+      "availability": {
+        "minimumDay": 5,
+        "maximumDay": 5,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "time",
+          "text": "Записать время отправления",
+          "batteryCost": 5,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "dawn"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "broadcast",
+          "text": "Повторить сводку в эфир",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "dawn"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "pulse",
+      "title": "Пульс",
+      "body": "Короткие импульсы в сплошном шипении. Вы считаете их по часам. С каждой минутой между ударами остаётся всё меньше времени.",
+      "frequency": 105.4,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/pulse",
+      "availability": {
+        "minimumDay": 5,
+        "maximumDay": 5,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "count",
+          "text": "Продолжить считать",
           "batteryCost": 10,
           "effects": [
             {
               "parameter": 1,
               "amount": 15
+            },
+            {
+              "parameter": 0,
+              "amount": -5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "record",
+          "text": "Записать фрагмент на ленту",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "basement",
+      "title": "Под полом",
+      "body": "Снизу доносится крик. В динамике он звучит на секунду раньше. Сквозь вой проступает вопрос, заданный вашим голосом. «Можно войти?»",
+      "frequency": 90.6,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/basement",
+      "availability": {
+        "minimumDay": 6,
+        "maximumDay": 6,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "invite",
+          "text": "Ответить в микрофон «Входи»",
+          "batteryCost": 5,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
             }
           ],
           "flagsToAdd": [
-            "investigated_anomaly"
+            "creature"
           ],
           "flagsToRemove": [],
-          "nextSignalId": "",
-          "advanceDay": true
+          "advanceDay": true,
+          "nextSignalId": ""
         },
         {
-          "id": "static_disconnect",
-          "text": "Немедленно выключить радио.",
-          "batteryCost": 2,
+          "id": "listen",
+          "text": "Молча дослушать до конца",
+          "batteryCost": 10,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 20
+            },
+            {
+              "parameter": 0,
+              "amount": -5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "driver",
+      "title": "Водитель",
+      "body": "«Вчера у моста никого не нашли. Напоминаю, посадка у старой водонапорной башни. Ориентир — белая полоса на кирпиче».",
+      "frequency": 102.8,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/driver",
+      "availability": {
+        "minimumDay": 7,
+        "maximumDay": 7,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "mark",
+          "text": "Отметить башню",
+          "batteryCost": 5,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": -10
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "tower"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "beacon",
+          "text": "Проверить связь с колонной",
+          "batteryCost": 20,
           "effects": [
             {
               "parameter": 1,
               "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
             }
           ],
           "flagsToAdd": [
-            "avoided_anomaly"
+            "tower"
           ],
           "flagsToRemove": [],
-          "nextSignalId": "",
-          "advanceDay": true
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "steps",
+      "title": "Пустая лестница",
+      "body": "Шорох подошв поднимается по лестнице. На последней ступеньке шум обрывается. В доме всего один этаж.",
+      "frequency": 97.4,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/steps",
+      "availability": {
+        "minimumDay": 8,
+        "maximumDay": 8,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "door",
+          "text": "Слушать у двери",
+          "batteryCost": 10,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 20
+            },
+            {
+              "parameter": 0,
+              "amount": -5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "erase",
+          "text": "Очистить запись от шума",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "lastcall",
+      "title": "Последний вызов",
+      "body": "«Завтра на рассвете выезжаем. Сразу после первого гудка. Не ждите второго. Станция заканчивает работу».",
+      "frequency": 88.5,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/lastcall",
+      "availability": {
+        "minimumDay": 9,
+        "maximumDay": 9,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "alarm",
+          "text": "Поставить будильник на рассвет",
+          "batteryCost": 5,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": -5
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "dawn"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "ack",
+          "text": "Подтвердить приём",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [
+            "dawn"
+          ],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        }
+      ]
+    },
+    {
+      "id": "whistle",
+      "title": "До первого гудка",
+      "body": "В шипении нарастает высокий свист. За окном сереет небо. Кажется, до отправления осталось несколько минут.",
+      "frequency": 99.9,
+      "tolerance": 0.04,
+      "audioResourcePath": "Radio/whistle",
+      "availability": {
+        "minimumDay": 10,
+        "maximumDay": 10,
+        "requiredFlags": [],
+        "forbiddenFlags": [],
+        "parameterConditions": []
+      },
+      "responses": [
+        {
+          "id": "off",
+          "text": "Выключить радио и сверить записи",
+          "batteryCost": 0,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 0
+            },
+            {
+              "parameter": 0,
+              "amount": 5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "wait",
+          "text": "Усилить сигнал до предела",
+          "batteryCost": 20,
+          "effects": [
+            {
+              "parameter": 1,
+              "amount": 15
+            },
+            {
+              "parameter": 0,
+              "amount": -5
+            }
+          ],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
+          "advanceDay": true,
+          "nextSignalId": ""
         }
       ]
     }
   ],
   "endings": [
     {
+      "id": "killer",
+      "title": "Проверка окончена",
+      "body": "С улицы доносится ваш ответ, записанный на плёнку. В замке поворачивается ключ. Человек, назвавшийся спасателем, убивает вас. В соседнем доме радио уже спрашивает чей-то адрес.",
       "priority": 100,
-      "id": "ending_isolation",
-      "title": "Тишина в ответ",
-      "body": "Вы слишком долго оставались в стороне. Когда радио наконец замолчало, отвечать было уже некому.",
       "requiredFlags": [
-        "ignored_station"
+        "killer"
       ],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "finalDayOnly": false
+    },
+    {
+      "id": "creature",
+      "title": "Можно войти",
+      "body": "Под полом что-то распрямляется. На стене проступает тень с десятками рук. Вы не успеваете отойти от приёмника. Существо убивает вас, а из динамика снова звучит ваш голос.",
+      "priority": 99,
+      "requiredFlags": [
+        "creature"
+      ],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "finalDayOnly": false
+    },
+    {
+      "id": "blackout",
+      "title": "Без света",
+      "body": "На шкале гаснет последняя точка. Вместе с приёмником погасла лампа, подключённая к той же батарее. Вы остаётесь в тёмном доме без света и связи.",
+      "priority": 98,
+      "requiredFlags": [],
       "forbiddenFlags": [],
       "parameterConditions": [
         {
-          "parameter": 1,
-          "operation": 0,
-          "value": 80
+          "parameter": 2,
+          "operation": 3,
+          "value": 0
         }
-      ]
+      ],
+      "finalDayOnly": false
     },
     {
-      "priority": 50,
-      "id": "ending_connection",
-      "title": "На другом конце",
-      "body": "Слабый сигнал возвращается. На этот раз в эфире звучит не просьба о помощи, а благодарность. Кто-то услышал вас.",
-      "requiredFlags": [
-        "helped_station",
-        "promised_return"
-      ],
-      "forbiddenFlags": [
-        "investigated_anomaly"
-      ],
-      "parameterConditions": [
-        {
-          "parameter": 0,
-          "operation": 1,
-          "value": 60
-        },
-        {
-          "parameter": 1,
-          "operation": 4,
-          "value": 60
-        }
-      ]
-    },
-    {
-      "priority": 10,
-      "id": "ending_unsettling",
-      "title": "Источник",
-      "body": "Помехи становятся голосом. Он произносит ваши слова раньше, чем вы успеваете их сказать. Радио больше не выключается.",
-      "requiredFlags": [
-        "investigated_anomaly"
-      ],
+      "id": "echo",
+      "title": "Голоса в стенах",
+      "body": "Вы видите людей в пустых комнатах. Даже с выключенным радио их голоса звучат всё громче. Вы теряете связь с реальностью. В эту ночь вы погибаете в результате самоубийства.",
+      "priority": 97,
+      "requiredFlags": [],
       "forbiddenFlags": [],
       "parameterConditions": [
         {
           "parameter": 1,
           "operation": 1,
-          "value": 65
+          "value": 100
         }
-      ]
+      ],
+      "finalDayOnly": false
+    },
+    {
+      "id": "evac",
+      "title": "Белая полоса",
+      "body": "На рассвете вы выходите к водонапорной башне. За кирпичной стеной с белой полосой гудит мотор. Водитель открывает дверь. Когда машина пересекает реку, вы впервые за десять дней засыпаете.",
+      "priority": 96,
+      "requiredFlags": [
+        "tower",
+        "dawn"
+      ],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "finalDayOnly": true
+    },
+    {
+      "id": "home",
+      "title": "Дом на краю посёлка",
+      "body": "Вдалеке стихает мотор последней машины. В журнале не хватило сведений, чтобы попасть на эвакуацию. На всех частотах теперь только шум. Вы остаётесь одни в заброшенном доме.",
+      "priority": 95,
+      "requiredFlags": [],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "finalDayOnly": true
     }
   ]
 }

@@ -4,43 +4,52 @@ using UnityEngine;
 
 namespace Chastota885
 {
+    /// <summary>Записывает снимок прогресса и хранит резервную копию.</summary>
     public static class SaveSystem
     {
-        private static string SavePath => Path.Combine(Application.persistentDataPath, "chastota885_save.json");
+        private static string SavePath => Path.Combine(Application.persistentDataPath, "chastota885_story2.json");
+        public static bool HasSave => File.Exists(SavePath) || File.Exists(SavePath + ".bak");
 
-        public static void Save(GameState state)
+        /// <summary>Подменяет файл после завершения записи во временный файл.</summary>
+        /// <param name="state">Состояние прохождения.</param>
+        public static bool Save(GameState state)
         {
-            if (state == null) throw new ArgumentNullException(nameof(state));
-            string json = JsonUtility.ToJson(state.ToSaveData(), true);
-            string temporaryPath = SavePath + ".tmp";
-            File.WriteAllText(temporaryPath, json);
-
-            if (File.Exists(SavePath)) File.Delete(SavePath);
-            File.Move(temporaryPath, SavePath);
-        }
-
-        public static bool TryLoad(GameState state)
-        {
-            if (state == null) throw new ArgumentNullException(nameof(state));
-            if (!File.Exists(SavePath)) return false;
-
             try
             {
-                SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
-                if (data == null) return false;
-                state.LoadFrom(data);
+                string temporary = SavePath + ".tmp";
+                File.WriteAllText(temporary, JsonUtility.ToJson(state.ToSaveData(), true));
+                if (File.Exists(SavePath)) File.Replace(temporary, SavePath, SavePath + ".bak");
+                else File.Move(temporary, SavePath);
                 return true;
             }
             catch (Exception exception)
             {
-                Debug.LogError("Не удалось загрузить сохранение: " + exception.Message);
+                Debug.LogWarning(exception.Message);
                 return false;
             }
         }
 
-        public static void DeleteSave()
+        /// <summary>Загружает основную либо резервную копию.</summary>
+        /// <param name="state">Получатель данных.</param>
+        public static bool TryLoad(GameState state)
         {
-            if (File.Exists(SavePath)) File.Delete(SavePath);
+            foreach (string path in new[] { SavePath, SavePath + ".bak" })
+            {
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(path));
+                    if (data == null || data.currentDay < 1 || data.currentDay > GameManager.LastDay ||
+                        data.activeFlags == null || data.completedSignalIds == null) continue;
+                    state.LoadFrom(data);
+                    return true;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning(exception.Message);
+                }
+            }
+            return false;
         }
     }
 }

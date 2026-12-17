@@ -12,6 +12,7 @@ namespace Chastota885
     {
         [SerializeField] private TMP_Text frequencyText;
 
+        /// <summary>Подключает дисплей к приёмнику.</summary>
         private void Start()
         {
             if (frequencyText == null)
@@ -30,6 +31,8 @@ namespace Chastota885
             UpdateFrequency(GameManager.Instance.CurrentFrequency);
         }
 
+        /// <summary>Выводит частоту в мегагерцах с двумя знаками после точки.</summary>
+        /// <param name="frequency">Частота в мегагерцах.</param>
         private void UpdateFrequency(float frequency)
         {
             if (frequencyText == null)
@@ -41,6 +44,7 @@ namespace Chastota885
             ) + " МГц";
         }
 
+        /// <summary>Отключает обработчик изменения частоты.</summary>
         private void OnDestroy()
         {
             if (GameManager.Instance != null)

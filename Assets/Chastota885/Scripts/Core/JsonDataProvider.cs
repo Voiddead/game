@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace Chastota885
 {
-    // Сейчас игра читает контент из StreamingAssets/content.json.
-    // Позже можно добавить SqliteDataProvider : IDataProvider, не меняя GameManager.
+    /// <summary>Загружает и проверяет сценарий из локального файла content.json.</summary>
     public sealed class JsonDataProvider : IDataProvider
     {
         private readonly GameContent content;
         private readonly Dictionary<string, SignalData> signalsById =
             new Dictionary<string, SignalData>(StringComparer.Ordinal);
 
+        /// <summary>Загружает и проверяет сценарий из локального файла content.json.</summary>
         public JsonDataProvider()
         {
             string path = Path.Combine(Application.streamingAssetsPath, "content.json");
@@ -32,7 +32,16 @@ namespace Chastota885
                     throw new InvalidDataException("У каждого сигнала должен быть непустой id.");
                 if (signalsById.ContainsKey(signal.id))
                     throw new InvalidDataException("Повторяется id сигнала: " + signal.id);
-                if (signal.responses == null) signal.responses = new List<ResponseData>();
+                if (signal.responses == null || signal.responses.Count == 0)
+                    throw new InvalidDataException("Нет ответов для " + signal.id);
+                var ids = new HashSet<string>();
+                foreach (var reply in signal.responses)
+                {
+                    if (reply == null || string.IsNullOrWhiteSpace(reply.id) || !ids.Add(reply.id)
+                        || reply.batteryCost < 0 || reply.effects == null || reply.flagsToAdd == null
+                        || reply.flagsToRemove == null || reply.effects.Exists(effect => effect == null))
+                        throw new InvalidDataException("Ошибка ответа для " + signal.id);
+                }
                 if (signal.availability == null) signal.availability = new SignalCondition();
                 signalsById.Add(signal.id, signal);
             }
@@ -42,9 +51,13 @@ namespace Chastota885
                     throw new InvalidDataException("У каждой концовки должен быть непустой id.");
         }
 
+        /// <summary>Возвращает передачи в порядке файла.</summary>
         public IReadOnlyList<SignalData> GetAllSignals() { return content.signals; }
+        /// <summary>Возвращает набор правил финала.</summary>
         public IReadOnlyList<EndingCondition> GetAllEndings() { return content.endings; }
 
+        /// <summary>Ищет передачу по идентификатору для восстановления.</summary>
+        /// <param name="id">Идентификатор передачи.</param>
         public SignalData GetSignalById(string id)
         {
             if (string.IsNullOrWhiteSpace(id)) return null;
