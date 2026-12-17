@@ -17,11 +17,14 @@ namespace Chastota885
             this.state = state;
         }
 
+        public int DailyCount => System.Linq.Enumerable.Count(dataProvider.GetAllSignals(),
+            s => s.availability.IsMet(state));
+
         /// <summary>Ищет первое доступное сообщение в пределах допуска.</summary>
         /// <param name="tunedFrequency">Настройка приёмника в мегагерцах.</param>
         public SignalData FindSignal(float tunedFrequency)
         {
-            if (state.HasAnsweredToday || !string.IsNullOrEmpty(state.FinalEndingId))
+            if (!string.IsNullOrEmpty(state.FinalEndingId))
                 return null;
 
             foreach (SignalData signal in dataProvider.GetAllSignals())
@@ -38,7 +41,7 @@ namespace Chastota885
         public IReadOnlyList<SignalData> GetAvailableSignals()
         {
             List<SignalData> result = new List<SignalData>();
-            if (state.HasAnsweredToday || !string.IsNullOrEmpty(state.FinalEndingId)) return result;
+            if (!string.IsNullOrEmpty(state.FinalEndingId)) return result;
 
             foreach (SignalData signal in dataProvider.GetAllSignals())
                 if (signal != null && !state.IsSignalCompleted(signal.id) &&

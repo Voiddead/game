@@ -31,7 +31,7 @@ namespace Chastota885
             UpdateFrequency(GameManager.Instance.CurrentFrequency);
         }
 
-        /// <summary>Выводит частоту в мегагерцах с двумя знаками после точки.</summary>
+        /// <summary>Выводит частоту в мегагерцах с одним знаком после точки.</summary>
         /// <param name="frequency">Частота в мегагерцах.</param>
         private void UpdateFrequency(float frequency)
         {
@@ -39,7 +39,7 @@ namespace Chastota885
                 return;
 
             frequencyText.text = frequency.ToString(
-                "00.00",
+                "0.0",
                 CultureInfo.InvariantCulture
             ) + " МГц";
         }

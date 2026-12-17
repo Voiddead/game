@@ -18,7 +18,22 @@ namespace Chastota885
             {
                 string temporary = SavePath + ".tmp";
                 File.WriteAllText(temporary, JsonUtility.ToJson(state.ToSaveData(), true));
-                if (File.Exists(SavePath)) File.Replace(temporary, SavePath, SavePath + ".bak");
+                if (File.Exists(SavePath))
+                {
+                    for (int attempt = 0; ; attempt++)
+                    {
+                        try
+                        {
+                            File.Copy(SavePath, SavePath + ".bak", true);
+                            File.Replace(temporary, SavePath, null);
+                            break;
+                        }
+                        catch (IOException) when (attempt < 3 && File.Exists(temporary))
+                        {
+                            System.Threading.Thread.Sleep(15 * (attempt + 1));
+                        }
+                    }
+                }
                 else File.Move(temporary, SavePath);
                 return true;
             }

@@ -12,11 +12,11 @@ namespace Chastota885
         public const int MaxValue = 100;
 
         public float SavedFrequency { get; set; } = 88.5f;
+        public int InsomniaDay { get; private set; }
         public int CurrentDay { get; private set; }
         public int Connection { get; private set; }
         public int Paranoia { get; private set; }
         public int Battery { get; private set; }
-        public bool HasAnsweredToday { get; private set; }
         public string CurrentSignalId { get; private set; }
         public string FinalEndingId { get; private set; }
 
@@ -35,10 +35,10 @@ namespace Chastota885
         public void Reset()
         {
             CurrentDay = 1;
+            InsomniaDay = UnityEngine.Random.Range(1, LastDay + 1);
             Connection = 50;
             Paranoia = 50;
             Battery = 100;
-            HasAnsweredToday = false;
             CurrentSignalId = null;
             FinalEndingId = null;
             activeFlags.Clear();
@@ -125,7 +125,7 @@ namespace Chastota885
         /// <param name="response">Реплика из списка сигнала.</param>
         public void AcceptResponse(SignalData signal, ResponseData response)
         {
-            if (HasAnsweredToday || CurrentSignalId != signal.id || !signal.responses.Contains(response)
+            if (IsSignalCompleted(signal.id) || CurrentSignalId != signal.id || !signal.responses.Contains(response)
                 || Battery < response.batteryCost || response.batteryCost < 0)
                 throw new InvalidOperationException("Недоступный ответ.");
             ApplyEffect(GameParameter.Battery, -response.batteryCost);
@@ -139,9 +139,9 @@ namespace Chastota885
         /// <param name="signalId">Идентификатор передачи.</param>
         public void CompleteSignal(string signalId)
         {
-            if (!string.IsNullOrWhiteSpace(signalId)) completedSignals.Add(signalId);
+            if (string.IsNullOrWhiteSpace(signalId) || CurrentSignalId != signalId || !completedSignals.Add(signalId))
+                throw new InvalidOperationException("Сначала настройтесь на доступную передачу.");
             CurrentSignalId = null;
-            HasAnsweredToday = true;
             NotifyChanged();
         }
 
@@ -149,7 +149,6 @@ namespace Chastota885
         public void AdvanceDay()
         {
             CurrentDay++;
-            HasAnsweredToday = false;
             CurrentSignalId = null;
             NotifyChanged();
         }
@@ -169,11 +168,11 @@ namespace Chastota885
             SaveData data = new SaveData
             {
                 currentDay = CurrentDay,
+                insomniaDay = InsomniaDay,
                 frequency = SavedFrequency,
                 connection = Connection,
                 paranoia = Paranoia,
                 battery = Battery,
-                hasAnsweredToday = HasAnsweredToday,
                 currentSignalId = CurrentSignalId,
                 finalEndingId = FinalEndingId,
                 activeFlags = new List<string>(activeFlags),
@@ -189,10 +188,11 @@ namespace Chastota885
             if (data == null) throw new ArgumentNullException(nameof(data));
             SavedFrequency = data.frequency >= 87.5f && data.frequency <= 108f ? data.frequency : 88.5f;
             CurrentDay = Mathf.Max(1, data.currentDay);
+            InsomniaDay = data.insomniaDay >= 1 && data.insomniaDay <= LastDay
+                ? data.insomniaDay : UnityEngine.Random.Range(Mathf.Clamp(CurrentDay, 1, LastDay), LastDay + 1);
             Connection = Mathf.Clamp(data.connection, MinValue, MaxValue);
             Paranoia = Mathf.Clamp(data.paranoia, MinValue, MaxValue);
             Battery = Mathf.Clamp(data.battery, MinValue, MaxValue);
-            HasAnsweredToday = data.hasAnsweredToday;
             CurrentSignalId = data.currentSignalId;
             FinalEndingId = data.finalEndingId;
             activeFlags.Clear();

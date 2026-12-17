@@ -2,8 +2,8 @@
   "signals": [
     {
       "id": "signal_station_01",
-      "title": "Дежурная по станции",
-      "body": "«Если вы ещё в посёлке, слушайте внимательно. Машины пойдут от старой водонапорной башни. Запишите место. Время сообщим позже».",
+      "title": "Дежурный по станции",
+      "body": "«Слышите? Приготовьтесь к эвакуации». Сквозь треск удаётся разобрать место сбора — старая водонапорная башня. Время пока неизвестно.",
       "frequency": 88.5,
       "tolerance": 0.04,
       "audioResourcePath": "Radio/signal_station_01",
@@ -33,7 +33,6 @@
             "tower"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -54,7 +53,15 @@
             "tower"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -90,7 +97,6 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -109,15 +115,23 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
     },
     {
       "id": "nurse",
-      "title": "Медпункт",
-      "body": "«Это Лида из медпункта. Мы ушли к водонапорной башне. Если кто-то просит назвать адрес, молчите. Мы по домам не ходим».",
+      "title": "Предупреждение",
+      "body": "«Здесь очень опасно ходить ночью». На той стороне советуют идти к башне по свету. Спасатели не спрашивают адресов.",
       "frequency": 96.3,
       "tolerance": 0.04,
       "audioResourcePath": "Radio/nurse",
@@ -147,7 +161,6 @@
             "tower"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -168,7 +181,15 @@
             "tower"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -204,7 +225,6 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -223,7 +243,15 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -231,7 +259,7 @@
     {
       "id": "visitor",
       "title": "Проверка адресов",
-      "body": "«Я на вашей улице. Мне нужно знать, кто остался. Назовите номер дома, и я зайду. Только не включайте свет». За окном гаснет последний фонарь.",
+      "body": "«Где вы сейчас? Будьте добры, подскажите ваш адрес». За окном под фонарём стоит человек. Его губы двигаются в такт словам.",
       "frequency": 93.7,
       "tolerance": 0.04,
       "audioResourcePath": "Radio/visitor",
@@ -261,7 +289,6 @@
             "killer"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -280,7 +307,15 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -288,7 +323,7 @@
     {
       "id": "clock",
       "title": "Сводка с переправы",
-      "body": "«Последняя машина уйдёт на рассвете десятого дня. На мост не выходите, подходите вдоль путей. Повторяю, на рассвете десятого дня».",
+      "body": "«Приготовьтесь к эвакуации». Голос пропадает. В конце записи слышно «Вернусь в шесть». По сводке это рассвет десятого дня.",
       "frequency": 88.5,
       "tolerance": 0.04,
       "audioResourcePath": "Radio/clock",
@@ -318,7 +353,6 @@
             "dawn"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -339,7 +373,15 @@
             "dawn"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -375,7 +417,6 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -394,7 +435,15 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -432,7 +481,6 @@
             "creature"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -451,7 +499,15 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -459,7 +515,7 @@
     {
       "id": "driver",
       "title": "Водитель",
-      "body": "«Вчера у моста никого не нашли. Напоминаю, посадка у старой водонапорной башни. Ориентир — белая полоса на кирпиче».",
+      "body": "«Станция близко». Через помехи передают ориентир — белая полоса на кирпичной башне. «У вас всё будет нормально. Не беспокойтесь».",
       "frequency": 102.8,
       "tolerance": 0.04,
       "audioResourcePath": "Radio/driver",
@@ -489,7 +545,6 @@
             "tower"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -510,7 +565,15 @@
             "tower"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -546,7 +609,6 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -565,7 +627,15 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -573,7 +643,7 @@
     {
       "id": "lastcall",
       "title": "Последний вызов",
-      "body": "«Завтра на рассвете выезжаем. Сразу после первого гудка. Не ждите второго. Станция заканчивает работу».",
+      "body": "«Если не поторопишься, опоздаешь на последний поезд». На обороте старого билета проступает время эвакуации — завтра на рассвете.",
       "frequency": 88.5,
       "tolerance": 0.04,
       "audioResourcePath": "Radio/lastcall",
@@ -603,7 +673,6 @@
             "dawn"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -624,7 +693,15 @@
             "dawn"
           ],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -660,7 +737,6 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
           "nextSignalId": ""
         },
         {
@@ -679,7 +755,15 @@
           ],
           "flagsToAdd": [],
           "flagsToRemove": [],
-          "advanceDay": true,
+          "nextSignalId": ""
+        },
+        {
+          "id": "silence",
+          "text": "Промолчать",
+          "batteryCost": 0,
+          "effects": [],
+          "flagsToAdd": [],
+          "flagsToRemove": [],
           "nextSignalId": ""
         }
       ]
@@ -696,7 +780,14 @@
       ],
       "forbiddenFlags": [],
       "parameterConditions": [],
-      "finalDayOnly": false
+      "finalDayOnly": false,
+      "comicSheet": "Dark",
+      "comicRow": 1,
+      "captions": [
+        "Вы называете свой адрес.",
+        "Незнакомец уже у порога.",
+        "Убийца оставляет дверь открытой."
+      ]
     },
     {
       "id": "creature",
@@ -708,7 +799,14 @@
       ],
       "forbiddenFlags": [],
       "parameterConditions": [],
-      "finalDayOnly": false
+      "finalDayOnly": false,
+      "comicSheet": "Dark",
+      "comicRow": 2,
+      "captions": [
+        "Из щелей пробивается свет.",
+        "Что-то тянется к вам со стены.",
+        "Теперь оно смотрит из приёмника."
+      ]
     },
     {
       "id": "blackout",
@@ -724,7 +822,14 @@
           "value": 0
         }
       ],
-      "finalDayOnly": false
+      "finalDayOnly": false,
+      "comicSheet": "Light",
+      "comicRow": 2,
+      "captions": [
+        "Батарея отдаёт последний заряд.",
+        "Лампа мигает и гаснет.",
+        "Теперь в доме темно и тихо."
+      ]
     },
     {
       "id": "echo",
@@ -740,30 +845,111 @@
           "value": 100
         }
       ],
-      "finalDayOnly": false
+      "finalDayOnly": false,
+      "comicSheet": "Dark",
+      "comicRow": 0,
+      "captions": [
+        "В стекле слишком много отражений.",
+        "Голоса идут за вами по пятам.",
+        "Утром у радио пустой стул."
+      ]
     },
     {
       "id": "evac",
       "title": "Белая полоса",
       "body": "На рассвете вы выходите к водонапорной башне. За кирпичной стеной с белой полосой гудит мотор. Водитель открывает дверь. Когда машина пересекает реку, вы впервые за десять дней засыпаете.",
-      "priority": 96,
+      "priority": 90,
       "requiredFlags": [
         "tower",
         "dawn"
       ],
       "forbiddenFlags": [],
       "parameterConditions": [],
-      "finalDayOnly": true
+      "finalDayOnly": true,
+      "comicSheet": "Light",
+      "comicRow": 0,
+      "captions": [
+        "На рассвете вы находите башню.",
+        "В автобусе осталось одно место.",
+        "Вы успели. Мост уже позади."
+      ]
     },
     {
       "id": "home",
       "title": "Дом на краю посёлка",
       "body": "Вдалеке стихает мотор последней машины. В журнале не хватило сведений, чтобы попасть на эвакуацию. На всех частотах теперь только шум. Вы остаётесь одни в заброшенном доме.",
-      "priority": 95,
+      "priority": 80,
       "requiredFlags": [],
       "forbiddenFlags": [],
       "parameterConditions": [],
-      "finalDayOnly": true
+      "finalDayOnly": true,
+      "comicSheet": "Light",
+      "comicRow": 1,
+      "captions": [
+        "Красные огни исчезают за поворотом.",
+        "Вы всё ещё ждёте вызова.",
+        "В посёлке остались только вы."
+      ]
+    },
+    {
+      "id": "party",
+      "title": "Вечеринка на краю эфира",
+      "body": "На кассете между песнями записаны голоса соседей. Вы выводите музыку на уличные динамики. К полуночи в клубе собирается весь посёлок. Вы были не одни.",
+      "comicSheet": "Secret",
+      "comicRow": 0,
+      "captions": [
+        "Магнитофон сам нажимает «Пуск».",
+        "За стеной кто-то подхватывает ритм.",
+        "Окна вспыхивают в такт."
+      ],
+      "priority": 95,
+      "finalDayOnly": true,
+      "requiredFlags": [
+        "route_party"
+      ],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "secretAction": "Поставить кассету на весь посёлок"
+    },
+    {
+      "id": "relay",
+      "title": "Приём, большой берег",
+      "body": "Вам отвечает диспетчер из города. Он думал, что в посёлке никого не осталось. Через час с той стороны озера выходит катер.",
+      "comicSheet": "Secret",
+      "comicRow": 1,
+      "captions": [
+        "За лесом мигает огонь вышки.",
+        "Три сигнала складываются в позывной.",
+        "На том берегу зажигают свет."
+      ],
+      "priority": 95,
+      "finalDayOnly": true,
+      "requiredFlags": [
+        "route_relay"
+      ],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "secretAction": "Выйти на связь с большим берегом"
+    },
+    {
+      "id": "loop",
+      "title": "Вчера в это же время",
+      "body": "Вы узнаёте голос дежурного. Это вы сами, на десять дней старше. На столе снова лежит чистый журнал. Из соседней комнаты звонит будильник.",
+      "comicSheet": "Secret",
+      "comicRow": 2,
+      "captions": [
+        "Часы идут против хода стрелок.",
+        "Отражение стоит к вам спиной.",
+        "В динамике ваш первый звонок."
+      ],
+      "priority": 95,
+      "finalDayOnly": true,
+      "requiredFlags": [
+        "route_loop"
+      ],
+      "forbiddenFlags": [],
+      "parameterConditions": [],
+      "secretAction": "Передать голос во вчерашний день"
     }
   ]
 }

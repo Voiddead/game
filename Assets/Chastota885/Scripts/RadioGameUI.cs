@@ -1,6 +1,7 @@
-using System.Globalization;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 
 namespace Chastota885
 {
@@ -11,18 +12,30 @@ namespace Chastota885
         [SerializeField] private Texture2D menuBackground = null;
         private AudioSource speaker;
         private int volume;
-        private int playbackDay;
-        private bool editing, releaseFocus;
+        internal static float Level { get; private set; }
+        private readonly float[] samples = new float[128];
+        private readonly System.Collections.Generic.Dictionary<string, AudioClip> clips =
+            new System.Collections.Generic.Dictionary<string, AudioClip>();
+        private SignalData playing;
+        private float transition = -1;
+        private float scroll;
+        private float elapsed;
+        private Texture2D comic;
+        private string comicSheet;
+        private string currentPath;
+        private HiddenBroadcast bonus;
+        private RadioScore score;
+        private int musicVolume;
+        private bool collecting;
+        private bool controls;
         private enum Page { Home, Confirm, Settings, Help }
         private Page page;
-        private string input;
-        private string inputError;
         private bool hints;
         private bool isMenu;
         private GameManager game;
         private GUIStyle label;
         private GUIStyle button;
-        private GUIStyle field;
+
         private static readonly Color Amber = new Color32(255, 190, 108, 255);
         private static readonly Color Paper = new Color32(232, 236, 220, 255);
         private static readonly Color Mint = new Color32(133, 214, 188, 255);
@@ -33,74 +46,146 @@ namespace Chastota885
             isMenu = SceneManager.GetActiveScene().name == "MainMenu";
             hints = PlayerPrefs.GetInt("frequencyHints", 1) == 1;
             volume = PlayerPrefs.GetInt("radioVolume", 75);
+            musicVolume = PlayerPrefs.GetInt("musicVolume", 75);
+            score = new RadioScore(gameObject, isMenu);
             if (isMenu) return;
             game = GameManager.Instance;
             if (game == null) return;
             speaker = gameObject.AddComponent<AudioSource>();
             speaker.playOnAwake = false;
             speaker.spatialBlend = 0;
-            speaker.volume = volume / 100f;
             game.SignalFound += PlaySignal;
-            game.FrequencyChanged += DisplayFrequency;
-            DisplayFrequency(game.CurrentFrequency);
-            if (game.CurrentSignal != null) PlaySignal(game.CurrentSignal);
+            game.DayChanged += BeginNight;
+            if (game.Error == null) PlaySignal(game.CurrentSignal);
         }
 
-        /// <summary>Воспроизводит передачу или короткий шум между станциями.</summary>
+        private void BeginNight()
+        {
+            transition = 0;
+            speaker.Stop();
+            Level = 0;
+        }
+
         private void PlaySignal(SignalData signal)
         {
+            if (transition >= 0) return;
+            int dial = Mathf.RoundToInt(game.CurrentFrequency * 10);
+            bonus = signal == null ? HiddenBroadcast.Find(game.State, dial) : null;
+            collecting = bonus != null && !bonus.IsSpecial && !game.State.HasFlag(bonus.Flag);
+            var hidden = HiddenBroadcast.Today(game.State);
+            int distance = hidden == null ? 100 : Mathf.Abs(hidden.Tenths - dial);
+            var special = HiddenBroadcast.SpecialToday(game.State);
+            if (special != null) distance = Mathf.Min(distance, Mathf.Abs(special.Tenths - dial));
+            float hiss = distance <= 4 ? .0016f + .0007f * (5 - distance) : .0016f;
+            string path = signal?.audioResourcePath ?? ("Radio/" + (bonus?.Clip ?? "static"));
+            if (path == "Radio/static" && currentPath == path && speaker.isPlaying && game.Ending == null)
+            {
+                speaker.volume = volume * hiss;
+                speaker.pitch = distance <= 4 ? 1f + .09f * (5 - distance) : 1f;
+                return;
+            }
+            speaker.pitch = path == "Radio/static" && distance <= 4 ? 1f + .09f * (5 - distance) : 1f;
+            currentPath = path;
             speaker.Stop();
-            playbackDay = game.State.CurrentDay;
-            speaker.clip = Resources.Load<AudioClip>(signal?.audioResourcePath ?? "Radio/static");
-            if (speaker.clip != null) speaker.Play();
+            playing = signal;
+            elapsed = 0;
+            Level = 0;
+            if (game.Ending != null) return;
+
+            if (!clips.TryGetValue(path, out AudioClip clip))
+                clips[path] = clip = Resources.Load<AudioClip>(path);
+            if (!clip) Debug.LogError("Нет записи " + path);
+            speaker.clip = clip;
+            speaker.loop = path == "Radio/static";
+            speaker.volume = volume * (speaker.loop ? hiss : .01f);
+            if (clip) speaker.Play();
         }
 
-        /// <summary>Управление с клавиатуры. Цифры в поле частоты не выбирают ответы.</summary>
+        private void ToggleControls()
+        {
+            controls = !controls;
+            if (controls) speaker.Pause();
+            else speaker.UnPause();
+        }
+
         private void Update()
         {
-            if (isMenu || game == null) return;
+            score.Mix(game, musicVolume / 100f, speaker && speaker.isPlaying && !speaker.loop, transition >= 0);
+            if (isMenu)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) page = Page.Home;
+                return;
+            }
+            if (game == null || game.Error != null) return;
+            if (transition >= 0)
+            {
+                transition += Time.unscaledDeltaTime;
+                if (transition >= 2.2f)
+                {
+                    transition = -1;
+                    PlaySignal(game.CurrentSignal);
+                }
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                game.Save();
-                SceneManager.LoadScene("MainMenu");
+                if (controls) ToggleControls();
+                else { game.Save(); SceneManager.LoadScene("MainMenu"); }
                 return;
             }
-            if (game.Error != null) return;
-            if (game.Ending != null || playbackDay != game.State.CurrentDay)
+            if (game.Ending != null) return;
+            if (Input.GetKeyDown(KeyCode.F1)) ToggleControls();
+            if (controls) return;
+
+            float wheel = Mouse.current?.scroll.ReadValue().y ?? 0f;
+            if (InputSystem.settings.scrollDeltaBehavior != InputSettings.ScrollDeltaBehavior.UniformAcrossAllPlatforms)
+                wheel /= 120f;
+            scroll += wheel;
+            int ticks = (int)scroll;
+            scroll -= ticks;
+            if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) ticks--;
+            if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) ticks++;
+            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if (ticks != 0) game.AdjustFrequency(ticks * (shift ? 1f : .1f));
+
+            speaker.GetOutputData(samples, 0);
+            float peak = 0;
+            foreach (float sample in samples) peak = Mathf.Max(peak, Mathf.Abs(sample));
+            Level = Mathf.Max(Level * .91f, Mathf.Clamp01(peak * 3f));
+            if (ticks != 0) return;
+            if (playing == null)
             {
-                if (speaker.isPlaying) speaker.Stop();
-                if (game.Ending != null) return;
-            }
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-            {
-                TuneRadio();
+                if (bonus != null && Input.GetKeyDown(KeyCode.R)) PlaySignal(null);
+                else if (bonus != null && speaker.clip && Application.isFocused)
+                {
+                    if (speaker.isPlaying) elapsed = speaker.time;
+                    else
+                    {
+                        elapsed = Duration;
+                        if (collecting) game.RecordBroadcast(bonus);
+                        collecting = false;
+                    }
+                }
                 return;
             }
-            if (editing) return;
-            float step = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 1f : .1f;
-            if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) game.AdjustFrequency(-step);
-            else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) game.AdjustFrequency(step);
-            else if (Input.GetKeyDown(KeyCode.Space)) { inputError = null; game.SkipDay(); }
-            else if (Input.GetKeyDown(KeyCode.Alpha1) && game.CurrentResponses.Count > 0) game.SelectResponse(game.CurrentResponses[0].id);
-            else if (Input.GetKeyDown(KeyCode.Alpha2) && game.CurrentResponses.Count > 1) game.SelectResponse(game.CurrentResponses[1].id);
+            if (Input.GetKeyDown(KeyCode.Alpha1)) game.SelectResponse(playing.responses[0].id);
+            else if (Input.GetKeyDown(KeyCode.Alpha2)) game.SelectResponse(playing.responses[1].id);
+            else if (Input.GetKeyDown(KeyCode.Alpha3)) game.SelectResponse("silence");
+            else if (Input.GetKeyDown(KeyCode.Alpha4)) game.ChooseSecret(0);
+            else if (Input.GetKeyDown(KeyCode.Alpha5)) game.ChooseSecret(1);
+            else if (Input.GetKeyDown(KeyCode.Alpha6)) game.ChooseSecret(2);
+            else if (Input.GetKeyDown(KeyCode.R)) PlaySignal(playing);
+            else elapsed = Mathf.Min(Duration, elapsed + Time.unscaledDeltaTime);
         }
 
-        /// <summary>Снимает подписку при смене сцены.</summary>
+        private float Duration => speaker.clip ? speaker.clip.length : 10f;
+
         private void OnDestroy()
         {
+            Level = 0;
             if (game == null) return;
-            game.FrequencyChanged -= DisplayFrequency;
+            game.DayChanged -= BeginNight;
             game.SignalFound -= PlaySignal;
-        }
-
-        /// <summary>Синхронизирует поле с ручкой приёмника.</summary>
-        /// <param name="value">Частота в мегагерцах.</param>
-        private void DisplayFrequency(float value)
-        {
-            if (speaker != null) speaker.Stop();
-            releaseFocus = true;
-            input = value.ToString("0.00", CultureInfo.InvariantCulture);
-            inputError = null;
         }
 
         /// <summary>Сохраняет настройку при закрытии приложения.</summary>
@@ -156,7 +241,7 @@ namespace Chastota885
                 button.normal.textColor = Paper;
                 button.hover.textColor = Amber;
                 button.active.textColor = Mint;
-                field = new GUIStyle(GUI.skin.textField) { fontSize = 24, alignment = TextAnchor.MiddleCenter };
+
             }
             if (isMenu && menuBackground != null)
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), menuBackground, ScaleMode.ScaleAndCrop);
@@ -165,11 +250,35 @@ namespace Chastota885
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(new Vector3(Screen.width * .045f, (Screen.height - 660 * scale) / 2f, 0),
                 Quaternion.identity, new Vector3(scale, scale, 1));
-            Fill(new Rect(0, 0, 540, 660), new Color32(9, 20, 27, 245));
-            Fill(new Rect(0, 0, 540, 3), Amber);
-            if (isMenu) DrawMenu();
+            if (game != null && game.Ending != null)
+            {
+                Fill(new Rect(-2000,-2000,5000,5000),new Color32(5,12,16,252));
+                GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width-1200*scale)/2f,
+                    (Screen.height-660*scale)/2f,0),Quaternion.identity,new Vector3(scale,scale,1));
+                DrawComic(game.Ending);
+                GUI.matrix = old;
+                return;
+            }
+            GUI.enabled = transition < 0;
+            if (isMenu)
+            {
+                Fill(new Rect(0, 0, 540, 660), new Color32(9, 20, 27, 235));
+                Fill(new Rect(0, 0, 540, 3), Amber);
+                DrawMenu();
+            }
             else DrawRadio();
+            GUI.enabled = true;
             GUI.matrix = old;
+            if (transition >= 0)
+            {
+                float a = Mathf.SmoothStep(0, 1, Mathf.Min(transition, 2.2f - transition) / .65f);
+                Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0, 0, 0, a));
+                label.alignment = TextAnchor.MiddleCenter;
+                label.fontSize = (int)(34 * scale);
+                label.normal.textColor = new Color(.92f,.81f,.59f,Mathf.Clamp01((a-.6f)*2.5f));
+                GUI.Label(new Rect(0,0,Screen.width,Screen.height), "Д Е Н Ь    " + game.State.CurrentDay, label);
+                label.alignment = TextAnchor.UpperLeft;
+            }
         }
 
         /// <summary>Затемняет дом при разряде и показывает обрывки голосов за пределами журнала.</summary>
@@ -218,7 +327,7 @@ namespace Chastota885
                     else Play(true);
                 }
                 if (ActionButton(new Rect(30, 390, 480, 54), "Настройки")) page = Page.Settings;
-                if (ActionButton(new Rect(30, 455, 480, 54), "Как играть")) page = Page.Help;
+                if (ActionButton(new Rect(30, 455, 480, 54), "Управление")) page = Page.Help;
                 if (ActionButton(new Rect(30, 520, 480, 54), "Выход")) Application.Quit();
                 return;
             }
@@ -242,33 +351,52 @@ namespace Chastota885
                     PlayerPrefs.SetInt("radioVolume", volume);
                     PlayerPrefs.Save();
                 }
-                Text(364, "Подсказки показывают доступные частоты в журнале. Без них ищите передачи вручную.", 19, Paper, 116);
+                if (ActionButton(new Rect(30, 375, 480, 55), "Музыка и фон   /   " + musicVolume + "%"))
+                {
+                    musicVolume = (musicVolume + 25) % 125;
+                    PlayerPrefs.SetInt("musicVolume", musicVolume);
+                    PlayerPrefs.Save();
+                }
+                Text(507, "В эфире возможны резкие звуки.", 16, Amber, 36);
             }
             else
             {
-                Text(202, "Десять дней в заброшенном доме", 23, Mint);
-                Text(251, "Ищите передачи, отмечайте улики и следите за зарядом. Любое действие под сообщением завершает день. Можно просто пропустить день.", 19, Paper, 125);
-                Text(382, "A / D или стрелки — настройка, Shift — крупный шаг. Enter — поиск и повтор. 1 / 2 — выбор. Пробел — пропуск. Esc — меню.", 18, Amber, 133);
+                Controls(197);
             }
-            if (ActionButton(new Rect(30, 537, 480, 55), "Назад")) page = Page.Home;
+            if (ActionButton(new Rect(30, 552, 480, 55), "Назад")) page = Page.Home;
         }
 
-        /// <summary>Обрабатывает ввод с десятичной точкой или запятой.</summary>
-        private void TuneRadio()
+        private void Controls(float y)
         {
-            if (!float.TryParse(input.Replace(',', '.'), NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture, out float value) || value < 87.5f || value > 108f || float.IsNaN(value))
-            {
-                inputError = "Введите частоту от 87,5 до 108 МГц.";
-                return;
-            }
-            game.TuneFrequency(value);
+            Text(y, "УПРАВЛЕНИЕ", 22, Amber);
+            Text(y+47, "Колесо мыши                 0,1 МГц за шаг", 19, Paper);
+            Text(y+82, "Shift + колесо                1,0 МГц за шаг", 19, Paper);
+            Text(y+117, "A / D или стрелки          Настройка частоты", 19, Paper);
+            Text(y+152, "1 / 2 / 3 или щелчок      Выбор действия", 19, Paper);
+            Text(y+187, "R — повтор     F1 — помощь     Esc — назад", 18, Mint);
+            Text(y+235, "Запись закончится, но время на выбор не ограничено. Любой ответ завершает день. Клавиша 3 — промолчать.", 18, Paper, 107);
         }
 
-        /// <summary>Выводит фактическое состояние игры, включая восстановленный финал.</summary>
+        private void Meter(int index, string title, int value, Color tint)
+        {
+            float x = 25 + index * 159;
+            label.fontSize = 15;
+            label.normal.textColor = Paper;
+            GUI.Label(new Rect(x, 91, 145, 26), title, label);
+            label.alignment = TextAnchor.UpperRight;
+            label.normal.textColor = tint;
+            GUI.Label(new Rect(x, 91, 142, 26), value + "%", label);
+            label.alignment = TextAnchor.UpperLeft;
+            Fill(new Rect(x, 120, 142, 8), new Color32(44,55,59,255));
+            Fill(new Rect(x, 120, 142 * value / 100f, 8), tint);
+        }
+
         private void DrawRadio()
         {
-            if (ActionButton(new Rect(376, 23, 134, 40), "В меню"))
+            Color panel = new Color32(8, 18, 24, 230);
+            Fill(new Rect(0, 0, 510, 155), panel);
+            Fill(new Rect(0, 0, 510, 2), Amber);
+            if (ActionButton(new Rect(391, 20, 94, 40), "Меню"))
             {
                 if (game != null) game.Save();
                 SceneManager.LoadScene("MainMenu");
@@ -276,76 +404,190 @@ namespace Chastota885
             }
             if (game == null || game.Error != null)
             {
-                Text(110, game == null ? "Игровая сцена не загружена." : game.Error, 21, Amber, 150);
+                Text(74, game == null ? "Ошибка сцены" : game.Error, 18, Amber, 80);
                 return;
             }
-            var state = game.State;
-            Text(25, "ДЕНЬ  " + state.CurrentDay + "  /  " + GameManager.LastDay, 23, Mint);
-            Text(79, $"Связь {state.Connection}     Паранойя {state.Paranoia}     Заряд {state.Battery}%", 19, Paper);
-            if (game.Ending != null && game.SaveWarning != null) Text(602, game.SaveWarning, 17, Amber);
-            if (game.Ending != null)
+            var st = game.State;
+            int visibleDay = transition >= 0 && transition < .65f ? st.CurrentDay - 1 : st.CurrentDay;
+            Text(24, $"ДЕНЬ   {visibleDay:00} / 10", 22, Paper);
+            if (game.Ending == null && ActionButton(new Rect(204,20,178,40), controls ? "Вернуться" : "Управление"))
+                ToggleControls();
+            Meter(0, "Паранойя", st.Paranoia, new Color32(244,134,116,255));
+            Meter(1, "Связь", st.Connection, Mint);
+            Meter(2, "Заряд", st.Battery, Amber);
+            if (game.SaveWarning != null && game.CurrentSignal == null) Text(634,game.SaveWarning,15,Amber);
+            if (controls)
             {
-                Text(161, game.Ending.title, 30, Amber, 84);
-                Text(248, game.Ending.body, 23, Paper, 216);
-                if (ActionButton(new Rect(30, 500, 480, 58), "Начать заново")) game.StartNewGame();
+                Fill(new Rect(0,169,510,388),panel);
+                Controls(190);
                 return;
             }
-            if (ActionButton(new Rect(30, 130, 75, 50), "−0,1")) game.AdjustFrequency(-.1f);
-            if (releaseFocus)
-            {
-                GUI.FocusControl(null);
-                releaseFocus = false;
-            }
-            GUI.SetNextControlName("frequency");
-            input = GUI.TextField(new Rect(115, 130, 136, 50), input ?? "", 7, field);
-            editing = GUI.GetNameOfFocusedControl() == "frequency";
-            if (ActionButton(new Rect(261, 130, 77, 50), "+0,1")) game.AdjustFrequency(.1f);
-            if (ActionButton(new Rect(350, 130, 160, 50), "Поиск")) TuneRadio();
-            string status = game.SaveWarning ?? inputError ?? game.Status;
-            if (game.CurrentSignal != null && game.SaveWarning == null && inputError == null &&
-                !game.CurrentSignal.responses.Exists(r => r.batteryCost <= state.Battery))
-                status = "Заряда мало. Можно пропустить день.";
-            Text(195, status, 18, Amber, 50);
-            float x = 30;
-            if (hints)
-            {
-                foreach (var station in game.GetAvailableSignals())
-                {
-                    if (ActionButton(new Rect(x, 245, 145, 41), station.frequency.ToString("0.0") + " МГц"))
-                        game.TuneFrequency(station.frequency);
-                    x += 155;
-                }
-            }
-            if (ActionButton(new Rect(30, 600, 480, 43), "Пропустить день    /    Пробел"))
-            {
-                game.SkipDay();
-                inputError = null;
-                return;
-            }
+            DrawSecretChoices(panel);
+            if (game.Ending != null) return;
             var signal = game.CurrentSignal;
+            Fill(new Rect(0,169,510,signal == null ? 180 : 484),panel);
+            Text(186,$"FM   {game.CurrentFrequency:0.0} МГц",27,Amber);
+            label.normal.textColor = Mint;
+            label.fontSize = 16;
+            GUI.Label(new Rect(338,196,160,29), bonus != null ? "ВНЕ СЕТКИ" : $"Станций   {game.Total}", label);
+            for (int i=0; i<=60; i++)
+            {
+                float h = i%10==0 ? 17 : i%5==0 ? 10 : 5;
+                Fill(new Rect(30+7.5f*i,254-h,1,h),new Color32(101,123,128,255));
+            }
+            Fill(new Rect(30 + 450 * (game.CurrentFrequency - 87.5f) / 20.5f,230,3,28), Amber);
             if (signal == null)
             {
-                Text(312, "Журнал эфира", 27, Mint);
-                Text(365, state.HasFlag("tower") ? "Место сбора — водонапорная башня" : "Место сбора неизвестно", 20, Paper);
-                Text(407, state.HasFlag("dawn") ? "Отправление — рассвет десятого дня" : "Время отправления неизвестно", 20, Paper);
-                Text(470, "A / D — настройка, Shift — шаг 1 МГц. Enter — поиск. Выбор завершает день. Пропуск не тратит заряд.", 18, Amber, 110);
+                if (bonus != null)
+                {
+                    Text(269,bonus.Title,19,Mint);
+                    Text(305,"R   Повторить      /      День продолжается",17,Paper);
+                    Fill(new Rect(30,338,450,3),new Color32(47,65,66,255));
+                    Fill(new Rect(30,338,450*Mathf.Clamp01(elapsed/Duration),3),Amber);
+                    Fill(new Rect(0,365,510,144),panel);
+                    if (bonus.IsSpecial)
+                    {
+                        Text(380,"Особая передача",21,Amber);
+                        Text(424,"Вито Скалетта  •  Вне серий. На финал не влияет.\nR — прослушать снова",17,Paper,76);
+                        return;
+                    }
+                    int n = bonus.Count(st);
+                    Text(380,$"{bonus.SeriesName}     {Mathf.Min(n,3)} / 3",21,Amber);
+                    Text(424, collecting ? "Дослушайте запись до конца, чтобы сохранить её в журнале." :
+                        st.HasFlag("route_" + bonus.Series) ? "Тайный финал открыт! На десятый день выберите его на сюжетной частоте." :
+                        "Запись сохранена. На другой день ищите продолжение на новой волне.",17,Paper,76);
+                    return;
+                }
+                string stations = string.Join("     ",game.GetAvailableSignals().Select(x => x.frequency.ToString("0.0")));
+                Text(269,hints ? "В эфире     " + stations + "  МГц" : "Эфир свободен",19,Mint);
+                Text(305,"Колесо   ±0,1 МГц       Shift + колесо   ±1,0 МГц",17,Paper);
+                var hidden = HiddenBroadcast.Today(st);
+                if (hidden != null && !st.HasFlag(hidden.Flag) &&
+                    Mathf.Abs(hidden.Tenths - Mathf.RoundToInt(game.CurrentFrequency * 10)) <= 4)
+                {
+                    Fill(new Rect(0,364,510,51),panel);
+                    Text(376,"Помехи меняют тон. Попробуйте малый шаг…",17,Amber);
+                }
+                Fill(new Rect(0,492,510,134),panel);
+                Text(508,"ЖУРНАЛ   /   ЭВАКУАЦИЯ",15,Mint);
+                Text(542,st.HasFlag("tower") ? "Место    Водонапорная башня" : "Место    —",18,Paper);
+                Text(576,st.HasFlag("dawn") ? "Время    Рассвет десятого дня" : "Время    —",18,Paper);
                 return;
             }
-            Text(300, signal.title, 24, Mint);
-            Text(340, signal.body, 18, Paper, 126);
-            for (int i = 0; i < signal.responses.Count; i++)
+            Text(264,signal.title,21,Mint);
+            Text(298,signal.body,17,Paper,108);
+            Fill(new Rect(30,409,450,3),new Color32(47,65,66,255));
+            Fill(new Rect(30,409,450*Mathf.Clamp01(elapsed/Duration),3),Mint);
+            for (int i=0;i<signal.responses.Count;i++)
             {
-                var response = signal.responses[i];
-                GUI.enabled = state.Battery >= response.batteryCost;
-                bool selected = ActionButton(new Rect(30, 468 + 66 * i, 480, 60),
-                    (i + 1) + ". " + response.text + (response.batteryCost > 0 ? "   −" + response.batteryCost + "%" : ""));
-                GUI.enabled = true;
-                if (selected)
+                var response=signal.responses[i];
+                float y = 422 + i * 65;
+                bool affordable = st.Battery >= response.batteryCost;
+                GUI.enabled = transition < 0 && affordable;
+                var area = new Rect(24,y,462,60);
+                bool over = area.Contains(Event.current.mousePosition) && GUI.enabled;
+                Fill(area,over ? new Color32(45,76,75,255) : new Color32(22,40,44,255));
+                Fill(new Rect(24,y,3,60),affordable ? Mint : Color.gray);
+                Text(y+3,$"  {i+1}    {response.text}",17,affordable ? Paper : Color.gray,27);
+                int link = Delta(st,response,GameParameter.Connection);
+                int fear = Delta(st,response,GameParameter.Paranoia);
+                Text(y+30,$"         Заряд  {-response.batteryCost:+0;-0;0}%     Связь  {link:+0;-0;0}     Паранойя  {fear:+0;-0;0}",15,
+                    affordable ? (over ? Paper : Mint) : Amber,26);
+                if (GUI.Button(area,GUIContent.none,GUIStyle.none))
                 {
                     game.SelectResponse(response.id);
                     break;
                 }
             }
+            GUI.enabled = true;
+            Text(617,game.SaveWarning ?? (st.CurrentDay == GameState.LastDay && game.Unlocked.Count > 0
+                ? "1–3   Обычный финал      •      Тайные варианты справа"
+                : "R   Повторить      •      Выбор завершает день"),16,Amber,30);
+        }
+
+        private void DrawSecretChoices(Color panel)
+        {
+            if (game.Unlocked.Count == 0) return;
+            bool finalDay = game.State.CurrentDay == GameState.LastDay;
+            bool choose = finalDay && game.CurrentSignal != null && transition < 0;
+            float h = choose ? 84 : 33;
+            GUI.BeginGroup(new Rect(540, 0, 575, 129 + h * game.Unlocked.Count));
+            Fill(new Rect(0,0,575,129 + h * game.Unlocked.Count),panel);
+            Fill(new Rect(0,0,575,3),Amber);
+            Text(18,choose ? "ВЫБЕРИТЕ ТАЙНЫЙ ФИНАЛ" :
+                game.Unlocked.Count == 1 ? "ОТКРЫТ ТАЙНЫЙ ФИНАЛ" : "ОТКРЫТЫ ТАЙНЫЕ ФИНАЛЫ",21,Amber);
+            for (int i=0;i<game.Unlocked.Count;i++)
+            {
+                var end = game.Unlocked[i];
+                float y = 57 + i*h;
+                if (!choose)
+                {
+                    Text(y,"+   " + end.title,18,Mint,30);
+                    continue;
+                }
+                var rect = new Rect(24,y,527,76);
+                bool over = rect.Contains(Event.current.mousePosition);
+                Fill(rect,over ? new Color32(59,79,73,255) : new Color32(26,44,47,255));
+                Fill(new Rect(24,y,4,76),Amber);
+                Text(y+8,$"   {i+4}     {end.secretAction}",19,Paper,31);
+                Text(y+40,"          " + end.title,16,Amber,30);
+                if (GUI.Button(rect,GUIContent.none,GUIStyle.none))
+                {
+                    game.ChooseSecret(i);
+                    GUI.EndGroup();
+                    return;
+                }
+            }
+            Text(65 + h*game.Unlocked.Count,choose ?
+                "Клавиши 1–3 оставляют обычную развязку. Тайный выбор не расходует заряд." :
+                finalDay ? "Настройтесь на сюжетную станцию, чтобы выбрать финал." :
+                "Выбор появится на сюжетной частоте десятого дня.",16,Paper,58);
+            GUI.EndGroup();
+        }
+
+        private static int Delta(GameState state, ResponseData answer, GameParameter parameter)
+        {
+            int before = state.GetValue(parameter);
+            int after = before;
+            foreach (var effect in answer.effects)
+                if (effect.parameter == parameter) after = Mathf.Clamp(after + effect.amount,0,100);
+            return after - before;
+        }
+
+        private void DrawComic(EndingCondition end)
+        {
+            if (comicSheet != end.comicSheet)
+            {
+                comicSheet = end.comicSheet;
+                comic = Resources.Load<Texture2D>("Endings/" + comicSheet);
+            }
+            label.alignment = TextAnchor.MiddleCenter;
+            label.fontSize = 17;
+            label.normal.textColor = Mint;
+            string finale = end.comicSheet == "Secret" ? "ТАЙНЫЙ ФИНАЛ" : "КОНЕЦ ЭФИРА";
+            GUI.Label(new Rect(0,0,1200,30), $"ДЕНЬ   {game.State.CurrentDay:00}     /     {finale}",label);
+            label.fontSize = 33;
+            label.normal.textColor = Amber;
+            GUI.Label(new Rect(0,32,1200,56),end.title,label);
+            for (int i=0;i<3;i++)
+            {
+                float x = 56 + 368*i;
+                // В средней полосе второго листа четыре кадра. Берём последние три.
+                float u = end.id == "killer" ? (i+1)/4f : i/3f;
+                float width = end.id == "killer" ? .25f : 1f/3;
+                float v = (2-end.comicRow)/3f + (1f/3-width)*.5f;
+                if (comic) GUI.DrawTextureWithTexCoords(new Rect(x,102,352,352),comic,
+                    new Rect(u+.006f,v+.006f,width-.012f,width-.012f));
+                label.fontSize=18;
+                label.normal.textColor=Paper;
+                GUI.Label(new Rect(x,458,352,64),end.captions[i],label);
+            }
+            label.fontSize=16;
+            label.normal.textColor=Mint;
+            GUI.Label(new Rect(88,522,1024,65),game.SaveWarning ?? end.body,label);
+            label.alignment=TextAnchor.UpperLeft;
+            if (ActionButton(new Rect(356,602,238,51),"Начать заново")) game.StartNewGame();
+            if (ActionButton(new Rect(606,602,238,51),"Главное меню")) SceneManager.LoadScene("MainMenu");
         }
     }
 }

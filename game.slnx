@@ -1,3 +1,5 @@
 ﻿<Solution>
+  <Project Path="Radio.Core.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Radio.Tests.csproj" />
 </Solution>

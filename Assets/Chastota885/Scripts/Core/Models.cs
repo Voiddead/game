@@ -90,13 +90,17 @@ namespace Chastota885
         public List<string> flagsToAdd = new List<string>();
         public List<string> flagsToRemove = new List<string>();
         public string nextSignalId;
-        public bool advanceDay = true;
     }
 
     /// <summary>Содержит текст финала и условия его выбора.</summary>
     [Serializable]
     public sealed class EndingCondition
     {
+        public string secretAction;
+        public bool IsSecret => !string.IsNullOrEmpty(secretAction);
+        public string comicSheet;
+        public int comicRow;
+        public string[] captions;
         public int priority;
         public bool finalDayOnly;
         public string id;
@@ -135,10 +139,10 @@ namespace Chastota885
     {
         public float frequency = 88.5f;
         public int currentDay = 1;
+        public int insomniaDay;
         public int connection = 50;
         public int paranoia = 50;
         public int battery = 100;
-        public bool hasAnsweredToday;
         public string currentSignalId;
         public string finalEndingId;
         public List<string> activeFlags = new List<string>();

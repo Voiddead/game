@@ -15,7 +15,8 @@ namespace Chastota885
         public SignalData CurrentSignal { get; private set; }
         public EndingCondition Ending { get; private set; }
         public float CurrentFrequency { get; private set; } = 88.5f;
-        public string Status { get; private set; } = "Настройте приёмник и нажмите «Поиск».";
+        public event Action DayChanged;
+        public int Total => Signals.DailyCount;
         public string Error { get; private set; }
         public string SaveWarning { get; private set; }
         public event Action<float> FrequencyChanged;
@@ -25,6 +26,31 @@ namespace Chastota885
 
         private IDataProvider data;
         private EndingEvaluator evaluator;
+        public IReadOnlyList<EndingCondition> Unlocked { get; private set; } = Array.Empty<EndingCondition>();
+
+        private void RefreshUnlocks() => Unlocked = evaluator.Unlocked(State).ToArray();
+
+        public void RecordBroadcast(HiddenBroadcast broadcast)
+        {
+            if (broadcast == null || Ending != null || Error != null ||
+                broadcast != HiddenBroadcast.Find(State, Mathf.RoundToInt(CurrentFrequency * 10)) ||
+                !broadcast.Complete(State)) return;
+            RefreshUnlocks();
+            Save();
+        }
+
+        public void ChooseSecret(int index)
+        {
+            if (Error != null || Ending != null || CurrentSignal == null || index < 0 || index >= Unlocked.Count) return;
+            var selected = evaluator.ChooseSecret(State, Unlocked[index].id);
+            if (selected == null) return;
+            State.CompleteSignal(CurrentSignal.id);
+            Ending = selected;
+            State.SetEnding(Ending.id);
+            CurrentSignal = null;
+            SignalFound?.Invoke(null);
+            Save();
+        }
 
         /// <summary>Подключает данные и восстанавливает последний сеанс.</summary>
         private void Awake()
@@ -45,6 +71,7 @@ namespace Chastota885
                     Restore();
                 else if (SaveSystem.HasSave)
                     Error = "Не удалось прочитать сохранение. Начните новую игру через меню.";
+                else StartNewGame();
             }
             catch (Exception exception)
             {
@@ -62,119 +89,69 @@ namespace Chastota885
         /// <summary>Возвращает финал, незаконченный разговор или поиск.</summary>
         private void Restore()
         {
+            HiddenBroadcast.RestoreUnlocks(State);
+            RefreshUnlocks();
             if (!string.IsNullOrEmpty(State.FinalEndingId))
             {
                 Ending = data.GetAllEndings().FirstOrDefault(e => e.id == State.FinalEndingId);
                 if (Ending == null) Error = "Сохранённая концовка отсутствует в сценарии.";
                 return;
             }
-            if (State.HasAnsweredToday)
-            {
-                AdvanceToNextDay();
-                return;
-            }
-            CurrentFrequency = State.SavedFrequency;
-            var saved = data.GetSignalById(State.CurrentSignalId);
-            if (saved != null && GetAvailableSignals().Contains(saved))
-            {
-                CurrentSignal = saved;
-                CurrentFrequency = saved.frequency;
-                Status = "Принятая передача восстановлена.";
-            }
-
+            TuneFrequency(State.SavedFrequency);
         }
 
-        /// <summary>Начинает игру после подтверждения замены прогресса.</summary>
         public void StartNewGame()
         {
             State.Reset();
-            CurrentSignal = null;
+            RefreshUnlocks();
             Ending = null;
-            CurrentFrequency = 88.5f;
-            FrequencyChanged?.Invoke(CurrentFrequency);
-            Status = "Настройте приёмник и нажмите «Поиск».";
+            TuneFrequency(87.5f);
             Save();
         }
 
-        /// <summary>Изменяет настройку в диапазоне FM.</summary>
-        /// <param name="amount">Сдвиг в мегагерцах.</param>
         public void AdjustFrequency(float amount)
         {
-            if (Error != null || Ending != null || float.IsNaN(amount) || float.IsInfinity(amount)) return;
-            SetFrequency(Mathf.Clamp(Mathf.Round((CurrentFrequency + amount) * 10f) / 10f, 87.5f, 108f));
+            if (float.IsNaN(amount) || float.IsInfinity(amount)) return;
+            float next = Mathf.Clamp(Mathf.Round((CurrentFrequency + amount) * 10f) / 10f, 87.5f, 108f);
+            if (next != CurrentFrequency) TuneFrequency(next);
         }
 
-        /// <summary>При смене частоты закрывает прежнюю передачу.</summary>
-        /// <param name="frequency">Новая частота в мегагерцах.</param>
-        private void SetFrequency(float frequency)
-        {
-            if (CurrentFrequency != frequency)
-            {
-                CurrentSignal = null;
-                State.SetCurrentSignal(null);
-                Status = "Нажмите «Поиск», чтобы прослушать эфир.";
-            }
-            CurrentFrequency = frequency;
-            FrequencyChanged?.Invoke(frequency);
-        }
-
-        /// <summary>Проверяет ввод и ищет передачу в допустимом диапазоне.</summary>
-        /// <param name="frequency">Частота приёмника в мегагерцах.</param>
         public void TuneFrequency(float frequency)
         {
-            if (Error != null || Ending != null || State.HasAnsweredToday) return;
-            if (float.IsNaN(frequency) || frequency < 87.5f || frequency > 108f)
-            {
-                Status = "Диапазон приёмника — от 87,5 до 108 МГц.";
-                return;
-            }
-            SetFrequency(frequency);
-            CurrentSignal = Signals.FindSignal(frequency);
+            if (Error != null || Ending != null || float.IsNaN(frequency) || frequency < 87.5f || frequency > 108f) return;
+            CurrentFrequency = Mathf.Round(frequency * 10f) / 10f;
+            CurrentSignal = Signals.FindSignal(CurrentFrequency);
             State.SetCurrentSignal(CurrentSignal?.id);
-            Status = CurrentSignal == null ? "Только шум. Проверьте частоты в журнале." : "Сигнал принят.";
-            Save();
+            FrequencyChanged?.Invoke(CurrentFrequency);
             SignalFound?.Invoke(CurrentSignal);
         }
 
-        /// <summary>Применяет один допустимый ответ и фиксирует новый день или финал.</summary>
-        /// <param name="responseId">Идентификатор выбранной реплики.</param>
         public void SelectResponse(string responseId)
         {
-            if (CurrentSignal == null || State.HasAnsweredToday || Ending != null) return;
+            if (CurrentSignal == null || Ending != null) return;
             var response = CurrentSignal.responses.Find(r => r.id == responseId);
-            if (response == null || State.Battery < response.batteryCost)
-            {
-                Status = response == null ? "Ответ не найден." : "Недостаточно заряда.";
-                return;
-            }
+            if (response == null || State.Battery < response.batteryCost) return;
             State.AcceptResponse(CurrentSignal, response);
-            CurrentSignal = null;
-            if (response.advanceDay || State.CurrentDay >= LastDay) AdvanceToNextDay();
-            else Save();
+            ResolveSignal();
         }
 
-        /// <summary>Оставляет радио выключенным до завтра без расхода заряда.</summary>
-        public void SkipDay()
+        private void ResolveSignal()
         {
-            if (Error != null || Ending != null || State.HasAnsweredToday) return;
             CurrentSignal = null;
-            State.CompleteSignal(null);
-            AdvanceToNextDay();
-        }
-
-        /// <summary>Проверяет последствия до смены дня, включая досрочные финалы.</summary>
-        public void AdvanceToNextDay()
-        {
-            if (!State.HasAnsweredToday || Ending != null) return;
+            State.SetCurrentSignal(null);
             Ending = evaluator.Evaluate(State);
             if (Ending != null) State.SetEnding(Ending.id);
-            else if (State.CurrentDay >= LastDay)
-                Error = "В сценарии отсутствует общая развязка.";
             else
             {
-                State.AdvanceDay();
-                Status = "Наступил день " + State.CurrentDay + ". В журнале новые частоты.";
+                if (State.CurrentDay >= LastDay) Error = "Не задан финал.";
+                else
+                {
+                    State.AdvanceDay();
+                    DayChanged?.Invoke();
+                }
             }
+            if (Ending == null) TuneFrequency(CurrentFrequency);
+            else SignalFound?.Invoke(null);
             Save();
         }
 

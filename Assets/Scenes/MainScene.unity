@@ -681,7 +681,7 @@ GameObject:
   - component: {fileID: 804508947}
   - component: {fileID: 804508949}
   m_Layer: 5
-  m_Name: SearchHitArea
+  m_Name: ReceptionMeter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -703,8 +703,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 450, y: -30}
-  m_SizeDelta: {x: 180, y: 40}
+  m_AnchoredPosition: {x: 449, y: -32}
+  m_SizeDelta: {x: 202, y: 52}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &804508947
 MonoBehaviour:
@@ -719,8 +719,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0}
-  m_RaycastTarget: 1
+  m_Color: {r: 0.045, g: 0.055, b: 0.075, a: 1}
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -755,7 +755,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6f01c7a9ee79e804b9df8ec844c07c91, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Chastota885.RadioSearchButton
+  m_EditorClassIdentifier: Assembly-CSharp::Chastota885.ReceptionMeter
 --- !u!1 &947570706
 GameObject:
   m_ObjectHideFlags: 0
@@ -1254,7 +1254,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1821999727
 RectTransform:
   m_ObjectHideFlags: 0
