@@ -48,7 +48,7 @@ namespace Chastota885
             volume = PlayerPrefs.GetInt("radioVolume", 75);
             musicVolume = PlayerPrefs.GetInt("musicVolume", 75);
             score = new RadioScore(gameObject, isMenu);
-            if (isMenu) return;
+            if (isMenu) { SaveSystem.Refresh(); return; }
             game = GameManager.Instance;
             if (game == null) return;
             speaker = gameObject.AddComponent<AudioSource>();
@@ -130,7 +130,7 @@ namespace Chastota885
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (controls) ToggleControls();
-                else { game.Save(); SceneManager.LoadScene("MainMenu"); }
+                else if (game.Save()) SceneManager.LoadScene("MainMenu");
                 return;
             }
             if (game.Ending != null) return;
@@ -316,7 +316,14 @@ namespace Chastota885
             Text(82, "88.5", 72, Amber, 100);
             if (page == Page.Home)
             {
-                Text(187, "Сигнал где-то рядом…", 22, Paper);
+                if (!SaveSystem.Ready)
+                {
+                    Text(190, SaveSystem.LastError, 19, Amber, 94);
+                    if (ActionButton(new Rect(30, 310, 480, 54), "Повторить подключение")) SaveSystem.Refresh();
+                    if (ActionButton(new Rect(30, 455, 480, 54), "Выход")) Application.Quit();
+                    return;
+                }
+                Text(187, SaveSystem.HasSave ? "MSSQL  /  Прогресс найден" : "MSSQL  /  Подключено", 20, Mint);
                 bool hasSave = SaveSystem.HasSave;
                 GUI.enabled = hasSave;
                 if (ActionButton(new Rect(30, 260, 480, 54), "Продолжить")) Play(false);
@@ -398,8 +405,7 @@ namespace Chastota885
             Fill(new Rect(0, 0, 510, 2), Amber);
             if (ActionButton(new Rect(391, 20, 94, 40), "Меню"))
             {
-                if (game != null) game.Save();
-                SceneManager.LoadScene("MainMenu");
+                if (game == null || game.Error != null || game.Save()) SceneManager.LoadScene("MainMenu");
                 return;
             }
             if (game == null || game.Error != null)
@@ -587,7 +593,7 @@ namespace Chastota885
             GUI.Label(new Rect(88,522,1024,65),game.SaveWarning ?? end.body,label);
             label.alignment=TextAnchor.UpperLeft;
             if (ActionButton(new Rect(356,602,238,51),"Начать заново")) game.StartNewGame();
-            if (ActionButton(new Rect(606,602,238,51),"Главное меню")) SceneManager.LoadScene("MainMenu");
+            if (ActionButton(new Rect(606,602,238,51),"Главное меню") && game.Save()) SceneManager.LoadScene("MainMenu");
         }
     }
 }

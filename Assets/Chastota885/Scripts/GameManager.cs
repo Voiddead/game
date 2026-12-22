@@ -62,6 +62,12 @@ namespace Chastota885
                 State = new GameState();
                 Signals = new SignalManager(data, State);
                 evaluator = new EndingEvaluator(data);
+                if (!SaveSystem.Ready && !SaveSystem.Refresh())
+                {
+                    RadioGameUI.NewSession = false;
+                    Error = SaveSystem.LastError;
+                    return;
+                }
                 if (RadioGameUI.NewSession)
                 {
                     RadioGameUI.NewSession = false;
@@ -70,7 +76,7 @@ namespace Chastota885
                 else if (SaveSystem.TryLoad(State))
                     Restore();
                 else if (SaveSystem.HasSave)
-                    Error = "Не удалось прочитать сохранение. Начните новую игру через меню.";
+                    Error = "Не удалось прочитать сохранение MSSQL.";
                 else StartNewGame();
             }
             catch (Exception exception)
@@ -156,11 +162,12 @@ namespace Chastota885
         }
 
         /// <summary>Фиксирует прогресс и сообщает об ошибке записи.</summary>
-        public void Save()
+        public bool Save()
         {
-            if (Error != null || State == null) return;
+            if (Error != null || State == null) return false;
             State.SavedFrequency = CurrentFrequency;
-            SaveWarning = SaveSystem.Save(State) ? null : "Не удалось сохранить игру. Проверьте доступ к диску.";
+            SaveWarning = SaveSystem.Save(State) ? null : SaveSystem.LastError;
+            return SaveWarning == null;
         }
 
         /// <summary>Возвращает передачи, доступные в текущий день.</summary>
